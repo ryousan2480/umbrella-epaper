@@ -9,9 +9,10 @@
   body { font-family:"Noto Sans CJK JP", sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
   .slide {
     position:fixed; inset:0; width:100vw; height:100vh; object-fit:contain;
-    opacity:0; transition:opacity .8s ease, filter .8s ease; pointer-events:none;
+    opacity:0; transition:opacity .8s ease, filter .8s ease, transform .18s ease; pointer-events:none;
   }
   .slide.active { opacity:1; }
+  body.tapfx .slide.active { transform:scale(.995); }
   body.night .slide { filter:brightness(.55); }
   /* Liquid Glass chip */
   #chip {
@@ -19,18 +20,21 @@
     display:flex; align-items:center; gap:5px;
     padding:4px 8px; border-radius:999px;
     color:#fff; font-size:11px; letter-spacing:.01em; white-space:nowrap;
-    background:linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12));
-    -webkit-backdrop-filter:blur(14px) saturate(160%);
-    backdrop-filter:blur(14px) saturate(160%);
-    border:1px solid rgba(255,255,255,.45);
-    box-shadow:0 4px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5);
+    background:linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.16));
+    -webkit-backdrop-filter:blur(18px) saturate(180%);
+    backdrop-filter:blur(18px) saturate(180%);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:0 4px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(255,255,255,.18);
     text-shadow:0 1px 2px rgba(0,0,0,.35);
   }
   #chip .dot { width:6px; height:6px; border-radius:50%; background:#69f0ae; box-shadow:0 0 5px #69f0ae; flex:none; }
   /* Slide indicator */
-  #dots { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:10; display:flex; gap:8px; }
-  #dots span { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .4s; }
-  #dots span.on { background:rgba(255,255,255,.95); }
+  #seg { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:10; display:flex; gap:2px; padding:3px; border-radius:999px;
+    background:linear-gradient(135deg, rgba(20,24,30,.38), rgba(20,24,30,.22));
+    -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%);
+    border:1px solid rgba(255,255,255,.45); box-shadow:0 4px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.4); }
+  #seg span { padding:3px 9px; border-radius:999px; color:rgba(255,255,255,.72); font-size:10px; line-height:1.25; white-space:nowrap; transition:background .4s, color .4s; }
+  #seg span.on { background:rgba(255,255,255,.88); color:#14213d; font-weight:700; }
   /* EEW alert overlay (full-screen interrupt) */
   #eew {
     position:fixed; inset:0; z-index:60; display:none;
@@ -60,7 +64,7 @@
 <img class="slide" id="slideWeather" src="weather.png" alt="菊池市の天気">
 <img class="slide" id="slideNews" src="news.png" alt="今日のニュース">
 <div id="chip"><span class="dot"></span><span id="chipText"></span></div>
-<div id="dots"><span id="dot0"></span><span id="dot1"></span><span id="dot2"></span></div>
+<div id="seg"><span id="seg0">傘マップ</span><span id="seg1">天気</span><span id="seg2">ニュース</span></div>
 <div id="eew"><div id="eewInner">
   <div id="eewPicto"></div>
   <div id="eewHeadJa"></div>
@@ -93,9 +97,9 @@
     cur = ((i % slides.length) + slides.length) % slides.length;
     if (!slides[cur].ok) { show(cur + 1); return; }
     slides.forEach(function (s, j) { s.el.classList.toggle('active', j === cur); });
-    document.getElementById('dot0').classList.toggle('on', cur === 0);
-    document.getElementById('dot1').classList.toggle('on', cur === 1);
-    document.getElementById('dot2').classList.toggle('on', cur === 2);
+    document.getElementById('seg0').classList.toggle('on', cur === 0);
+    document.getElementById('seg1').classList.toggle('on', cur === 1);
+    document.getElementById('seg2').classList.toggle('on', cur === 2);
     schedule();
   }
   function togglePause() {
@@ -108,6 +112,7 @@
   // Tap = next slide. Long press (600ms) = pause / resume auto-rotation.
   var pressTimer = null, longPressed = false;
   document.body.addEventListener('pointerdown', function () {
+    document.body.classList.add('tapfx');
     longPressed = false;
     pressTimer = setTimeout(function () {
       longPressed = true;
@@ -115,7 +120,7 @@
     }, 600);
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-    document.body.addEventListener(ev, function () { clearTimeout(pressTimer); });
+    document.body.addEventListener(ev, function () { clearTimeout(pressTimer); document.body.classList.remove('tapfx'); });
   });
   document.body.addEventListener('click', function () {
     if (longPressed) { longPressed = false; return; }
